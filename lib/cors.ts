@@ -40,7 +40,7 @@ export function withCors(
 
   return response;
 }
-
+ 
 export function corsOptions(request: NextRequest): NextResponse {
   return withCors(request, new NextResponse(null, { status: 204 }));
 }
