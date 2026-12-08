@@ -13,6 +13,17 @@ function getAllowedOrigins(): string[] {
     .filter(Boolean);
 }
 
+function isOriginAllowed(origin: string, allowedOrigins: string[]): boolean {
+  if (allowedOrigins.includes(origin)) return true;
+
+  // Izinkan semua URL preview deployment Vercel milik frontend-hitech
+  if (/^https:\/\/frontend-hitech-[a-z0-9-]+\.vercel\.app$/.test(origin)) {
+    return true;
+  }
+
+  return false;
+}
+
 export function withCors(
   request: NextRequest,
   response: NextResponse
@@ -20,14 +31,11 @@ export function withCors(
   const allowedOrigins = getAllowedOrigins();
   const requestOrigin = request.headers.get("origin");
 
-  // Jika memakai credentials ("include" / withCredentials: true), origin harus spesifik (bukan "*")
-  const originToAllow =
-    requestOrigin && allowedOrigins.includes(requestOrigin)
-      ? requestOrigin
-      : allowedOrigins[0];
+  if (requestOrigin && isOriginAllowed(requestOrigin, allowedOrigins)) {
+    response.headers.set("Access-Control-Allow-Origin", requestOrigin);
+    response.headers.set("Access-Control-Allow-Credentials", "true");
+  }
 
-  response.headers.set("Access-Control-Allow-Origin", originToAllow);
-  response.headers.set("Access-Control-Allow-Credentials", "true");
   response.headers.set(
     "Access-Control-Allow-Methods",
     "GET, POST, PUT, PATCH, DELETE, OPTIONS"
@@ -40,7 +48,7 @@ export function withCors(
 
   return response;
 }
- 
+
 export function corsOptions(request: NextRequest): NextResponse {
   return withCors(request, new NextResponse(null, { status: 204 }));
 }
